@@ -1,4 +1,4 @@
 interface:
   display_name: "Utsushi Preview"
   short_description: "Preview Neovim themes and create README images"
-  default_prompt: "Use $utsushi-preview to show the Neovim colorschemes in this project in an interactive HTML preview in chat."
+  default_prompt: "Use $utsushi-preview to create an interactive HTML gallery of this project's Neovim colorschemes."

@@ -33,11 +33,13 @@ Colorscheme from <a href="https://github.com/rebelot/kanagawa.nvim">rebelot/kana
 
 ## Ask your agent
 
-Give your agent access to this checkout and your colorscheme project. If the agent doesn’t discover `$utsushi-preview` automatically, point it to the [bundled skill](skills/utsushi-preview/SKILL.md).
+Give your agent access to this checkout and your colorscheme project. Ask it to use the [utsushi-preview skill](skills/utsushi-preview/SKILL.md).
 
-> Use $utsushi-preview to show every variant of my colorscheme in this chat.
+> Generate README screenshots for every variant of my colorscheme and give me the Markdown.
 
-> Use $utsushi-preview to generate README screenshots for every variant and give me the Markdown.
+> Show me an interactive preview so I can switch between variants.
+
+In Claude Code, use `/utsushi-preview`. In Codex, use `$utsushi-preview`. Both work from this checkout. If your colorscheme project is in a sibling directory, you can start Claude Code there with [`claude --add-dir ../utsushi.nvim`](https://code.claude.com/docs/en/skills#skills-from-additional-directories).
 
 The agent finds the themes, uses a project manifest or creates a temporary one, and runs Utsushi directly. No shell setup or changes to your Neovim configuration are needed. Previews require Neovim 0.12 or later. PNG export also needs Chrome or Chromium.
 
@@ -51,7 +53,7 @@ The agent saves one PNG per variant in `assets/utsushi/` and returns a snippet f
 
 ## Compare variants in chat or a browser
 
-In T3 Code, the agent can display the interactive gallery in chat. You can also open the generated `index.html` directly. The file contains every screen and needs no server or external assets. Click a character to inspect its highlight groups and colors. Switch themes to compare the same cell. Arrow keys move the selection and Esc returns to the cursor.
+Open the generated `index.html` directly or view it in chat if your client supports interactive HTML. The file contains every screen and needs no server or external assets. Click a character to inspect its highlight groups and colors. Switch themes to compare the same cell. Arrow keys move the selection and Esc returns to the cursor.
 
 To share an interactive demo, publish the HTML on [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) and link to it from your README. [GitHub Flavored Markdown](https://github.github.com/gfm/#disallowed-raw-html-extension-) filters out scripts and iframes.
 
@@ -59,7 +61,7 @@ For a custom layout, copy the [HTML template](lua/utsushi/gallery.html) into you
 
 ## Reproduce the Kanagawa example
 
-> Use $utsushi-preview to rebuild the README screenshots and gallery with the Kanagawa example.
+> Use the Kanagawa example to rebuild the README screenshots and gallery.
 
 The [editor scene](examples/scenes/utsushi.lua) opens Utsushi’s own [lua/utsushi/init.lua](lua/utsushi/init.lua) for all three README screenshots. The [Kanagawa gallery](examples/kanagawa.lua) also includes [diagnostics](examples/scenes/diagnostics.lua) and a [file picker](examples/scenes/picker.lua) with fixed sample data. To try the gallery with built-in colorschemes, run `./bin/utsushi build examples/builtin.lua --out out/builtin`.
 
@@ -94,7 +96,7 @@ Only run trusted manifests, scenes, and plugins. They execute Lua with access to
 
 ## PR screenshots
 
-Ask your agent to use the [PR screenshot skill](skills/neovim-pr-screenshots/SKILL.md) to prepare before and after images for a pull request. Utsushi saves the images locally.
+Ask your agent to use the [PR screenshot skill](skills/neovim-pr-screenshots/SKILL.md) to prepare before and after images for a pull request. In Claude Code, run `/neovim-pr-screenshots`. Utsushi saves the images locally.
 
 ## Lua API
 

@@ -5,7 +5,7 @@ description: Prepare and attach Neovim screenshots when drafting, opening, or up
 
 # Neovim PR screenshots
 
-Resolve the skill directory through symlinks, go up two levels to the Utsushi checkout, and set `cli` to the absolute path of its `bin/utsushi` executable. Invoke it directly without changing shell or editor settings. The CLI runs trusted Lua. Review unfamiliar manifests, scenes, and plugins before running them. Use synthetic buffers without private paths, diagnostics, or tokens.
+Start from the directory containing this file (in Claude Code, `${CLAUDE_SKILL_DIR}`). Resolve symlinks, go up two levels to the Utsushi checkout, and set `cli` to the absolute path of its `bin/utsushi` executable. Invoke it directly without changing shell or editor settings. The CLI runs trusted Lua. Review unfamiliar manifests, scenes, and plugins before running them. Use synthetic buffers without private paths, diagnostics, or tokens.
 
 1. Choose a reproducible scene exercising the changed UI. If none exists, use a small Lua file that invokes the actual changed plugin with test data. Use the same scene, size, theme, Neovim version and fonts for base and head. Set `rtp` to the checkout being captured. No user init or plugin startup file runs automatically. For asynchronous UI, use `vim.wait` in the scene to let the UI finish loading.
 2. Run from the directory the manifest expects. Use a fresh output directory per revision. Do not replace the current checkout to obtain a base. Use a trusted existing checkout or previously captured matching baseline. If only head is available, label it as such.
