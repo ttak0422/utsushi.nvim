@@ -1,0 +1,43 @@
+#!/usr/bin/env -S nvim --clean -l
+local root = vim.fs.dirname(vim.fs.dirname(vim.uv.fs_realpath(arg[0])))
+vim.opt.runtimepath:prepend(root)
+local u = require("utsushi")
+local usage = [[Usage:
+  utsushi readme MANIFEST.lua [--out DIR]         Write PNGs and print a Markdown snippet
+  utsushi build MANIFEST.lua [--out DIR] [--png]  Build a standalone HTML gallery
+
+Run from the project root. Manifests and scenes execute trusted Lua.]]
+
+local function main()
+  local command = arg[1]
+  if command == "--help" or command == "-h" then
+    io.write(usage, "\n")
+    return
+  end
+  assert((command == "build" or command == "readme") and arg[2], usage)
+  local opts, i = {}, 3
+  while i <= #arg do
+    if arg[i] == "--png" and command == "build" then
+      opts.png = true
+    elseif arg[i] == "--out" and arg[i+1] and arg[i+1] ~= "" and not arg[i+1]:match("^%-%-") then
+      opts.out = arg[i+1]
+      i = i + 1
+    else
+      error(usage)
+    end
+    i = i + 1
+  end
+  local spec = dofile(arg[2])
+  if command == "readme" then
+    io.write(u.readme(spec, opts))
+  else
+    local count = u.build(spec, opts)
+    io.write(("%d frames · %s/index.html\n"):format(count, opts.out or "out"))
+  end
+end
+
+local ok, err = pcall(main)
+if not ok then
+  io.stderr:write("utsushi: ", tostring(err), "\n")
+  os.exit(2)
+end

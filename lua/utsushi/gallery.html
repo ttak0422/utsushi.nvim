@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{title}}</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --quiet: var(--muted-foreground, color-mix(in srgb, currentColor 68%, transparent));
+  --line: var(--border, color-mix(in srgb, currentColor 18%, transparent));
+}
+* { box-sizing:border-box }
+body { margin:0; color:var(--foreground, CanvasText); font:14px/1.5 var(--font-sans, system-ui) }
+main { max-width:940px; margin:8px auto }
+header, .choices, .info, .sample, button { display:flex; align-items:center; gap:8px }
+header, .choices, .info { flex-wrap:wrap }
+header { justify-content:space-between; margin-bottom:12px }
+button { cursor:pointer; font:inherit; color:var(--quiet); background:none; border:none; padding:4px 0 }
+button:hover, button[aria-pressed=true] { color:inherit }
+button:focus-visible, #screen:focus-visible { outline:2px solid var(--ring, Highlight); outline-offset:2px }
+#themes button { border:1px solid transparent; border-radius:var(--radius, 7px); padding:5px 10px }
+#themes button[aria-pressed=true] { border-color:var(--line); background:var(--secondary, color-mix(in srgb, currentColor 6%, transparent)) }
+.swatch { width:14px; height:14px; border-radius:50%; outline:1px solid var(--line) }
+#scenes { gap:16px }
+#scenes button { border-bottom:2px solid transparent }
+#scenes button[aria-pressed=true] { border-color:currentColor }
+.viewport { overflow:auto; border-radius:var(--radius, 8px) }
+#screen { position:relative; cursor:crosshair; user-select:none }
+#screen.zoom { min-width:var(--native) }
+#screen:focus-visible { outline-offset:-3px }
+.shot svg { width:100%; height:auto; display:block }
+#cell { position:absolute; pointer-events:none; border:1.5px solid var(--foreground, CanvasText); outline:1px solid var(--background, Canvas) }
+.info { margin-top:10px; font:12px/1.5 var(--font-mono, monospace); gap:6px 14px }
+#coords, .sample { color:var(--quiet) }
+#groups { flex:1; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.sample { gap:5px }
+.sample i { width:13px; height:13px; border-radius:3px; outline:1px solid var(--line) }
+.sample b { color:var(--foreground, CanvasText); font-weight:normal; user-select:all }
+.credit { font-size:12px; color:var(--quiet) }
+.credit a { color:inherit; text-underline-offset:2px }
+.credit:empty { display:none }
+[hidden] { display:none }
+@media (max-width:650px) {
+  #groups { flex-basis:calc(100% - 90px) }
+  #themes { gap:3px }
+  #themes button { padding:5px 7px }
+  .info { column-gap:10px }
+}
+@media (min-width:651px) { #zoom { display:none } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="choices" id="themes" role="group" aria-label="Colorscheme"></div>
+  <div class="choices" id="scenes" role="group" aria-label="Scene"></div>
+</header>
+<div class="viewport">
+  <div id="screen" tabindex="0" role="group" aria-label="Neovim screen. Click or use arrow keys to inspect a cell.">
+    {{figures}}
+    <span id="cell" hidden></span>
+  </div>
+</div>
+<div class="info" aria-live="polite">
+  <span id="coords" title="Screen row and column"></span>
+  <span id="groups"></span>
+  <span class="sample">FG<i></i><b></b></span>
+  <span class="sample">BG<i></i><b></b></span>
+  <button id="zoom" title="Toggle native size" aria-pressed="false">1:1</button>
+  <button id="download" title="Download current SVG">SVG ↓</button>
+</div>
+<small class="credit">{{credit}}</small>
+</main>
+<script type="application/json" id="data">{{data}}</script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id)
+  const {frames, themes, scenes, cw, ch, px, py} = JSON.parse($("data").textContent)
+  const shots = Array.from(document.querySelectorAll(".shot"))
+  const screen = $("screen")
+  const rows = frames[0].map.length, cols = frames[0].map[0].length
+  const w = cols*cw + px*2, h = rows*ch + py*2
+  let scene = 1, theme = 1, active = 0, selected = null
+  screen.style.setProperty("--native", w + "px")
+
+  function choices(id, names, change) {
+    if (names.length === 1) {
+      if (id === "themes") $(id).textContent = names[0]
+      else $(id).hidden = true
+      return
+    }
+    names.forEach((label, i) => {
+      const b = document.createElement("button")
+      b.textContent = label
+      b.onclick = () => { change(i+1); refresh() }
+      if (id === "themes") {
+        const styles = frames[i].styles
+        const normal = styles.find(s => s.groups.includes("Normal")) || styles[0]
+        const find = group => (styles.find(s => s.groups.includes(group)) || normal).fg
+        const dot = document.createElement("i")
+        dot.className = "swatch"
+        dot.style.background = "linear-gradient(125deg," + normal.bg + " 48%," + find("Function") + " 49% 73%," + find("String") + " 74%)"
+        b.prepend(dot)
+      }
+      $(id).append(b)
+    })
+  }
+
+  function inspect() {
+    const f = frames[active]
+    const {row, col} = selected || f.cursor
+    const style = f.styles[f.map[row-1][col-1] - 1]
+    $("coords").textContent = row + ":" + col
+    $("groups").textContent = style.groups.slice().reverse().join(" · ")
+    $("groups").title = style.groups.join(" · ")
+    document.querySelectorAll(".sample").forEach((node,i) => {
+      const color = i ? style.bg : style.fg
+      node.querySelector("i").style.background = color
+      node.querySelector("b").textContent = color
+    })
+    $("cell").hidden = !selected
+    Object.assign($("cell").style, {
+      left: (px+(col-1)*cw)/w*100 + "%", top: (py+(row-1)*ch)/h*100 + "%",
+      width: cw/w*100 + "%", height: ch/h*100 + "%"
+    })
+  }
+
+  function refresh() {
+    active = frames.findIndex(f => f.theme === theme && f.scene === scene)
+    shots.forEach((s, i) => { s.hidden = i !== active })
+    for (const [id, choice] of [["themes",theme],["scenes",scene]]) {
+      Array.from($(id).children).forEach((b,i) => b.setAttribute("aria-pressed", String(i+1 === choice)))
+    }
+    inspect()
+  }
+  choices("themes", themes, i => theme = i)
+  choices("scenes", scenes, i => { scene = i; selected = null })
+  refresh()
+  $("zoom").onclick = () => {
+    const zoomed = screen.classList.toggle("zoom")
+    $("zoom").textContent = zoomed ? "Fit" : "1:1"
+    $("zoom").setAttribute("aria-pressed", String(zoomed))
+  }
+
+  function move(row, col) {
+    selected = {row: Math.max(1, Math.min(row,rows)), col: Math.max(1,Math.min(col,cols))}
+    inspect()
+  }
+  screen.onclick = e => {
+    const rect = screen.getBoundingClientRect()
+    move(1+Math.floor(((e.clientY-rect.top)*h/rect.height-py)/ch),
+         1+Math.floor(((e.clientX-rect.left)*w/rect.width-px)/cw))
+  }
+  screen.onkeydown = e => {
+    if (e.key === "Escape") { selected = null; inspect(); return }
+    const step = {ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]}[e.key]
+    if (!step) return
+    e.preventDefault()
+    const {row,col} = selected || frames[active].cursor
+    move(row+step[0],col+step[1])
+    $("cell").scrollIntoView({block:"nearest",inline:"nearest"})
+  }
+  $("download").onclick = () => {
+    const link = document.createElement("a")
+    const svg = new XMLSerializer().serializeToString(shots[active].firstElementChild)
+    link.href = URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"}))
+    link.download = frames[active].file
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  }
+})()
+</script>
+</body>
+</html>

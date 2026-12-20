@@ -1,0 +1,4 @@
+interface:
+  display_name: "Neovim PR Screenshots"
+  short_description: "Prepare Neovim screenshots for pull requests"
+  default_prompt: "Use $neovim-pr-screenshots to prepare before and after images of the Neovim UI for this PR."
